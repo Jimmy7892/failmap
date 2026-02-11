@@ -18,17 +18,21 @@ const (
 	StatusUnhealthy Status = "unhealthy"
 	StatusDegraded  Status = "degraded"
 	StatusPending   Status = "pending"
+
+	maxHistory = 30
 )
 
 type ServiceState struct {
-	Name         string        `json:"name"`
-	Type         string        `json:"type"`
-	Status       Status        `json:"status"`
-	Latency      time.Duration `json:"latency"`
-	LastCheck    time.Time     `json:"last_check"`
-	Dependencies []string      `json:"dependencies"`
-	TotalChecks  int64         `json:"total_checks"`
-	FailedChecks int64         `json:"failed_checks"`
+	Name           string        `json:"-"`
+	Type           string        `json:"-"`
+	Status         Status        `json:"-"`
+	Latency        time.Duration `json:"-"`
+	LastCheck      time.Time     `json:"-"`
+	Dependencies   []string      `json:"-"`
+	TotalChecks    int64         `json:"-"`
+	FailedChecks   int64         `json:"-"`
+	LatencyHistory []float64     `json:"-"`
+	LastError      string        `json:"-"`
 }
 
 func (s *ServiceState) UptimePct() float64 {
@@ -38,7 +42,56 @@ func (s *ServiceState) UptimePct() float64 {
 	return float64(s.TotalChecks-s.FailedChecks) / float64(s.TotalChecks) * 100
 }
 
-type UpdateFunc func(states map[string]*ServiceState)
+// Snapshot returns a JSON-friendly representation.
+type Snapshot struct {
+	Name           string    `json:"name"`
+	Type           string    `json:"type"`
+	Status         string    `json:"status"`
+	LatencyMs      float64   `json:"latency_ms"`
+	LastCheck      string    `json:"last_check"`
+	UptimePct      float64   `json:"uptime_pct"`
+	Dependencies   []string  `json:"dependencies"`
+	TotalChecks    int64     `json:"total_checks"`
+	FailedChecks   int64     `json:"failed_checks"`
+	LatencyHistory []float64 `json:"latency_history"`
+	LastError      string    `json:"last_error,omitempty"`
+}
+
+func (s *ServiceState) ToSnapshot() *Snapshot {
+	lastCheck := ""
+	if !s.LastCheck.IsZero() {
+		lastCheck = s.LastCheck.Format(time.RFC3339)
+	}
+	hist := make([]float64, len(s.LatencyHistory))
+	copy(hist, s.LatencyHistory)
+	deps := s.Dependencies
+	if deps == nil {
+		deps = []string{}
+	}
+	return &Snapshot{
+		Name:           s.Name,
+		Type:           s.Type,
+		Status:         string(s.Status),
+		LatencyMs:      float64(s.Latency) / float64(time.Millisecond),
+		LastCheck:      lastCheck,
+		UptimePct:      s.UptimePct(),
+		Dependencies:   deps,
+		TotalChecks:    s.TotalChecks,
+		FailedChecks:   s.FailedChecks,
+		LatencyHistory: hist,
+		LastError:      s.LastError,
+	}
+}
+
+type Event struct {
+	Service   string `json:"service"`
+	From      string `json:"from"`
+	To        string `json:"to"`
+	Timestamp string `json:"timestamp"`
+	LatencyMs float64 `json:"latency_ms"`
+}
+
+type UpdateFunc func(snapshots map[string]*Snapshot, event *Event)
 
 type Checker struct {
 	mu       sync.RWMutex
@@ -68,15 +121,14 @@ func New(services []config.Service, onUpdate UpdateFunc) *Checker {
 	}
 }
 
-func (c *Checker) States() map[string]*ServiceState {
+func (c *Checker) Snapshots() map[string]*Snapshot {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	cp := make(map[string]*ServiceState, len(c.states))
+	out := make(map[string]*Snapshot, len(c.states))
 	for k, v := range c.states {
-		clone := *v
-		cp[k] = &clone
+		out[k] = v.ToSnapshot()
 	}
-	return cp
+	return out
 }
 
 func (c *Checker) Run(ctx context.Context) {
@@ -95,7 +147,6 @@ func (c *Checker) runService(ctx context.Context, svc config.Service) {
 	ticker := time.NewTicker(svc.Interval)
 	defer ticker.Stop()
 
-	// Run immediately on start
 	c.check(svc)
 
 	for {
@@ -127,18 +178,39 @@ func (c *Checker) check(svc config.Service) {
 	state.LastCheck = time.Now()
 	state.Latency = latency
 
+	latMs := float64(latency) / float64(time.Millisecond)
+	state.LatencyHistory = append(state.LatencyHistory, latMs)
+	if len(state.LatencyHistory) > maxHistory {
+		state.LatencyHistory = state.LatencyHistory[1:]
+	}
+
+	prevStatus := state.Status
 	if err != nil {
 		state.FailedChecks++
 		state.Status = StatusUnhealthy
+		state.LastError = err.Error()
 	} else if latency > 2*time.Second {
 		state.Status = StatusDegraded
+		state.LastError = ""
 	} else {
 		state.Status = StatusHealthy
+		state.LastError = ""
+	}
+
+	var event *Event
+	if prevStatus != state.Status {
+		event = &Event{
+			Service:   svc.Name,
+			From:      string(prevStatus),
+			To:        string(state.Status),
+			Timestamp: time.Now().Format(time.RFC3339),
+			LatencyMs: latMs,
+		}
 	}
 	c.mu.Unlock()
 
 	if c.onUpdate != nil {
-		c.onUpdate(c.States())
+		c.onUpdate(c.Snapshots(), event)
 	}
 }
 

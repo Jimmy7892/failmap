@@ -11,8 +11,9 @@ import (
 )
 
 type Message struct {
-	Type     string                           `json:"type"`
-	Services map[string]*checker.ServiceState `json:"services"`
+	Type     string                        `json:"type"`
+	Services map[string]*checker.Snapshot  `json:"services"`
+	Event    *checker.Event                `json:"event,omitempty"`
 }
 
 type Client struct {
@@ -71,10 +72,11 @@ func (h *Hub) Run() {
 	}
 }
 
-func (h *Hub) Broadcast(states map[string]*checker.ServiceState) {
+func (h *Hub) Broadcast(snapshots map[string]*checker.Snapshot, event *checker.Event) {
 	msg := Message{
 		Type:     "update",
-		Services: states,
+		Services: snapshots,
+		Event:    event,
 	}
 	data, err := json.Marshal(msg)
 	if err != nil {

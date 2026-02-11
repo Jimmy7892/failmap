@@ -36,8 +36,8 @@ func main() {
 	h := hub.New()
 	go h.Run()
 
-	c := checker.New(cfg.Services, func(states map[string]*checker.ServiceState) {
-		h.Broadcast(states)
+	c := checker.New(cfg.Services, func(snapshots map[string]*checker.Snapshot, event *checker.Event) {
+		h.Broadcast(snapshots, event)
 	})
 
 	ctx, cancel := context.WithCancel(context.Background())

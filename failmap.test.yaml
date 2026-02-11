@@ -1,0 +1,93 @@
+server:
+  port: 3000
+
+services:
+  # --- Edge layer ---
+  - name: load-balancer
+    url: http://localhost:9001/health
+    type: http
+    interval: 3s
+    dependencies:
+      - api-gateway
+      - cdn-proxy
+
+  - name: cdn-proxy
+    url: http://localhost:9002/health
+    type: http
+    interval: 3s
+    dependencies:
+      - api-gateway
+
+  # --- API layer ---
+  - name: api-gateway
+    url: http://localhost:9003/health
+    type: http
+    interval: 3s
+    dependencies:
+      - auth-service
+      - user-service
+      - payment-service
+      - notification-service
+
+  # --- Core services ---
+  - name: auth-service
+    url: http://localhost:9004/health
+    type: http
+    interval: 3s
+    dependencies:
+      - redis
+      - postgres
+
+  - name: user-service
+    url: http://localhost:9005/health
+    type: http
+    interval: 3s
+    dependencies:
+      - postgres
+      - cache-layer
+
+  - name: payment-service
+    url: http://localhost:9006/health
+    type: http
+    interval: 3s
+    dependencies:
+      - postgres
+      - rabbitmq
+
+  - name: notification-service
+    url: http://localhost:9007/health
+    type: http
+    interval: 3s
+    dependencies:
+      - rabbitmq
+      - email-worker
+
+  - name: email-worker
+    url: http://localhost:9008/health
+    type: http
+    interval: 3s
+    dependencies:
+      - rabbitmq
+
+  - name: cache-layer
+    url: http://localhost:9009/health
+    type: http
+    interval: 3s
+    dependencies:
+      - redis
+
+  # --- Data layer ---
+  - name: postgres
+    host: localhost:5432
+    type: tcp
+    interval: 5s
+
+  - name: redis
+    host: localhost:6379
+    type: tcp
+    interval: 5s
+
+  - name: rabbitmq
+    host: localhost:5672
+    type: tcp
+    interval: 5s

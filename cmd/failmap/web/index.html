@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>failmap</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://d3js.org/d3.v7.min.js"></script>
 </head>
@@ -20,39 +22,99 @@
         </div>
         <div class="connection" id="connection">connecting...</div>
     </header>
-    <main>
-        <div id="graph"></div>
-        <aside id="panel" class="panel hidden">
-            <button class="panel-close" id="panel-close">&times;</button>
-            <h2 id="panel-name">—</h2>
-            <div class="panel-grid">
-                <div class="panel-item">
-                    <span class="panel-label">Status</span>
-                    <span class="panel-value" id="panel-status">—</span>
-                </div>
-                <div class="panel-item">
-                    <span class="panel-label">Type</span>
-                    <span class="panel-value" id="panel-type">—</span>
-                </div>
-                <div class="panel-item">
-                    <span class="panel-label">Latency</span>
-                    <span class="panel-value" id="panel-latency">—</span>
-                </div>
-                <div class="panel-item">
-                    <span class="panel-label">Uptime</span>
-                    <span class="panel-value" id="panel-uptime">—</span>
-                </div>
-                <div class="panel-item">
-                    <span class="panel-label">Last Check</span>
-                    <span class="panel-value" id="panel-lastcheck">—</span>
-                </div>
-                <div class="panel-item">
-                    <span class="panel-label">Dependencies</span>
-                    <span class="panel-value" id="panel-deps">—</span>
+    <div style="display:flex;flex:1;overflow:hidden;">
+        <aside class="insights" id="insights">
+            <div class="insights-header">
+                <h3>Insights</h3>
+                <div class="health-score" id="health-score">
+                    <span class="health-pct" id="health-pct">—</span>
+                    <span class="health-label">system health</span>
                 </div>
             </div>
+            <div class="insights-body" id="insights-body"></div>
         </aside>
-    </main>
+        <main>
+            <div id="graph"></div>
+            <aside id="panel" class="panel hidden">
+                <div class="panel-header">
+                    <h2 id="panel-name">—</h2>
+                    <button class="panel-close" id="panel-close">&times;</button>
+                </div>
+                <div class="panel-body">
+                    <div class="panel-grid">
+                        <div class="panel-item">
+                            <div class="panel-label">Status</div>
+                            <div class="panel-value" id="panel-status">—</div>
+                        </div>
+                        <div class="panel-item">
+                            <div class="panel-label">Latency</div>
+                            <div class="panel-value" id="panel-latency">—</div>
+                        </div>
+                        <div class="panel-item">
+                            <div class="panel-label">Uptime</div>
+                            <div class="panel-value" id="panel-uptime">—</div>
+                        </div>
+                        <div class="panel-item">
+                            <div class="panel-label">Checks</div>
+                            <div class="panel-value small" id="panel-checks">—</div>
+                        </div>
+                        <div class="panel-item full">
+                            <div class="panel-label">Type</div>
+                            <div class="panel-value small" id="panel-type">—</div>
+                        </div>
+                        <div class="panel-item full">
+                            <div class="panel-label">Last Check</div>
+                            <div class="panel-value small" id="panel-lastcheck">—</div>
+                        </div>
+                    </div>
+                    <div class="graph-metrics">
+                        <div class="panel-label">Graph Analysis</div>
+                        <div class="panel-grid">
+                            <div class="panel-item">
+                                <div class="panel-label">Blast Radius</div>
+                                <div class="panel-value small" id="panel-blast">—</div>
+                            </div>
+                            <div class="panel-item">
+                                <div class="panel-label">Dep. Depth</div>
+                                <div class="panel-value small" id="panel-depth">—</div>
+                            </div>
+                            <div class="panel-item">
+                                <div class="panel-label">Critical (SPOF)</div>
+                                <div class="panel-value small" id="panel-critical">—</div>
+                            </div>
+                            <div class="panel-item">
+                                <div class="panel-label">Dependents</div>
+                                <div class="panel-value small" id="panel-dependents">—</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="impact-list" id="impact-list" style="display:none;">
+                        <div class="panel-label">Blast Radius — Impacted Services</div>
+                        <div id="panel-impact"></div>
+                    </div>
+                    <div class="sparkline-container">
+                        <div class="sparkline-header">Response Time (last 30 checks)</div>
+                        <div class="sparkline" id="sparkline"></div>
+                    </div>
+                    <div class="error-box" id="error-box">
+                        <div class="panel-label">Last Error</div>
+                        <div class="error-text" id="panel-error">—</div>
+                    </div>
+                    <div class="deps-list" id="deps-list">
+                        <div class="panel-label">Dependencies</div>
+                        <div id="panel-deps"></div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+    <div class="event-log">
+        <div class="event-log-header">
+            <h3>Event Log</h3>
+            <span class="event-log-count" id="event-count">0 events</span>
+        </div>
+        <div class="event-log-body" id="event-log-body"></div>
+    </div>
     <script src="app.js"></script>
 </body>
 </html>

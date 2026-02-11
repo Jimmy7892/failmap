@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>failmap</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <span class="logo-icon">◉</span>
+            <span class="logo-text">failmap</span>
+        </div>
+        <div class="stats" id="stats">
+            <span class="stat healthy" id="stat-healthy">0 healthy</span>
+            <span class="stat degraded" id="stat-degraded">0 degraded</span>
+            <span class="stat unhealthy" id="stat-unhealthy">0 unhealthy</span>
+        </div>
+        <div class="connection" id="connection">connecting...</div>
+    </header>
+    <main>
+        <div id="graph"></div>
+        <aside id="panel" class="panel hidden">
+            <button class="panel-close" id="panel-close">&times;</button>
+            <h2 id="panel-name">—</h2>
+            <div class="panel-grid">
+                <div class="panel-item">
+                    <span class="panel-label">Status</span>
+                    <span class="panel-value" id="panel-status">—</span>
+                </div>
+                <div class="panel-item">
+                    <span class="panel-label">Type</span>
+                    <span class="panel-value" id="panel-type">—</span>
+                </div>
+                <div class="panel-item">
+                    <span class="panel-label">Latency</span>
+                    <span class="panel-value" id="panel-latency">—</span>
+                </div>
+                <div class="panel-item">
+                    <span class="panel-label">Uptime</span>
+                    <span class="panel-value" id="panel-uptime">—</span>
+                </div>
+                <div class="panel-item">
+                    <span class="panel-label">Last Check</span>
+                    <span class="panel-value" id="panel-lastcheck">—</span>
+                </div>
+                <div class="panel-item">
+                    <span class="panel-label">Dependencies</span>
+                    <span class="panel-value" id="panel-deps">—</span>
+                </div>
+            </div>
+        </aside>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>

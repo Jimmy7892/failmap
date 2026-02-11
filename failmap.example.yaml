@@ -1,0 +1,35 @@
+server:
+  port: 8080
+
+services:
+  - name: api-gateway
+    url: http://localhost:9001/health
+    type: http
+    interval: 5s
+    dependencies:
+      - auth-service
+      - user-service
+
+  - name: auth-service
+    url: http://localhost:9002/health
+    type: http
+    interval: 5s
+    dependencies:
+      - redis
+
+  - name: user-service
+    url: http://localhost:9003/health
+    type: http
+    interval: 5s
+    dependencies:
+      - postgres
+
+  - name: redis
+    host: localhost:6379
+    type: tcp
+    interval: 10s
+
+  - name: postgres
+    host: localhost:5432
+    type: tcp
+    interval: 10s

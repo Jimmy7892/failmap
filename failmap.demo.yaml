@@ -1,0 +1,21 @@
+server:
+  port: 8080
+
+services:
+  - name: api-gateway
+    url: http://api-gateway:9001/health
+    type: http
+    interval: 3s
+    dependencies:
+      - auth-service
+      - user-service
+
+  - name: auth-service
+    url: http://auth-service:9002/health
+    type: http
+    interval: 3s
+
+  - name: user-service
+    url: http://user-service:9003/health
+    type: http
+    interval: 3s
